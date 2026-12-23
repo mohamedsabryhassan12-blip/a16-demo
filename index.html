@@ -72,6 +72,14 @@ function load(){try{var d=JSON.parse(localStorage.getItem(LS));if(d&&d.exams&&d.
 function save(){try{localStorage.setItem(LS,JSON.stringify(DB))}catch(e){}}
 function uid(){return Math.random().toString(36).slice(2,9)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]})}
+/* --- bidi helpers: keep signs attached to numbers and expressions in order --- */
+var NUMTOK=/([+\-\u2212\u00B1]\s?[\u0660-\u0669\u06F0-\u06F9\d]+(?:[.,\/][\u0660-\u0669\d]+)*|[\u0660-\u0669\u06F0-\u06F9\d]+(?:[.,][\u0660-\u0669\d]+)*\s?\u066A)/g;
+function hasProse(s){return /[\u0621-\u064A]{2,}/.test(String(s))}
+function fmt(s){
+  var t=esc(s);
+  if(!hasProse(t))return '<bdi dir="ltr">'+t+'</bdi>';
+  return t.replace(NUMTOK,function(m){return '<bdi dir="ltr">'+m+'</bdi>'});
+}
 function genCode(){var A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',s='',i;for(i=0;i<6;i++)s+=A[Math.floor(Math.random()*A.length)];return s}
 
 function seed(){
@@ -247,7 +255,7 @@ function editor(){
     h+='<div class="card"><h3>أسئلة الامتحان ('+d.questions.length+')</h3><ul class="list">'+
       d.questions.map(function(q,i){
         var t=q.type==='mcq'?'اختيار من متعدد':(q.type==='num'?'رقمي':'مقالي');
-        return '<li><div class="flexrow"><div><b>'+(i+1)+'. </b>'+esc(q.text)+'<div class="muted">'+t+' · '+q.marks+' درجة</div></div>'+
+        return '<li><div class="flexrow"><div><b>'+(i+1)+'. </b>'+fmt(q.text)+'<div class="muted">'+t+' · '+q.marks+' درجة</div></div>'+
           '<button class="btn small danger" data-act="del-q" data-i="'+i+'">حذف</button></div></li>';
       }).join('')+'</ul></div>';
   }
@@ -297,15 +305,15 @@ function answer(){
     '<p class="muted">سلّم مرة واحدة بس. بعد التسليم مش هتقدر تعدل.</p>';
   e.questions.forEach(function(q,i){
     h+='<div class="q"><div class="flexrow"><h3 style="margin:0">سؤال '+(i+1)+'</h3><span class="marks">'+q.marks+' درجة</span></div>'+
-      '<p style="margin:6px 0 8px">'+esc(q.text)+'</p>';
+      '<p style="margin:6px 0 8px">'+fmt(q.text)+'</p>';
     if(q.type==='mcq'){
       q.options.forEach(function(o,ix){
         if(!o.text)return;
-        h+='<label class="opt"><input type="radio" name="q_'+q.id+'" data-ans="'+q.id+'" value="'+ix+'"><span>'+esc(o.text)+'</span></label>';
+        h+='<label class="opt"><input type="radio" name="q_'+q.id+'" data-ans="'+q.id+'" value="'+ix+'"><span>'+fmt(o.text)+'</span></label>';
       });
     }else if(q.type==='num'){
-      h+='<div class="row"><div><input type="text" inputmode="decimal" data-ans="'+q.id+'" placeholder="الإجابة"></div>'+
-        (q.unit?'<div style="flex:0 0 90px;display:flex;align-items:center">'+esc(q.unit)+'</div>':'')+'</div>';
+      h+='<div class="row"><div><input type="text" inputmode="decimal" dir="ltr" style="text-align:right" data-ans="'+q.id+'" placeholder="الإجابة"></div>'+
+        (q.unit?'<div style="flex:0 0 90px;display:flex;align-items:center">'+fmt(q.unit)+'</div>':'')+'</div>';
     }else{
       h+='<textarea data-ans="'+q.id+'" placeholder="اكتب إجابتك"></textarea>';
     }
@@ -334,9 +342,9 @@ function review(){
     '<div class="notice warn">التصحيح الآلي اقترح درجة لكل سؤال. عدّل اللي مش عاجبك، وبعدها اعتمد.</div></div>';
   e.questions.forEach(function(q,i){
     var m=sub.marks[i];
-    h+='<div class="q"><div class="flexrow"><h3 style="margin:0">سؤال '+(i+1)+' · '+esc(q.text)+'</h3><span class="marks">من '+q.marks+'</span></div>'+
-      '<p class="muted" style="margin:6px 0 4px">إجابة الطالب:</p><div class="ans">'+esc(m.answer||'—')+'</div>'+
-      '<p class="muted" style="margin:8px 0 4px">ملاحظة التصحيح الآلي: '+esc(m.note)+'</p>'+
+    h+='<div class="q"><div class="flexrow"><h3 style="margin:0">سؤال '+(i+1)+' · '+fmt(q.text)+'</h3><span class="marks">من '+q.marks+'</span></div>'+
+      '<p class="muted" style="margin:6px 0 4px">إجابة الطالب:</p><div class="ans">'+fmt(m.answer||'—')+'</div>'+
+      '<p class="muted" style="margin:8px 0 4px">ملاحظة التصحيح الآلي: '+fmt(m.note)+'</p>'+
       '<label>الدرجة المعتمدة</label><input type="number" min="0" max="'+q.marks+'" step="0.5" data-score="'+i+'" value="'+m.score+'">'+
       '</div>';
   });
@@ -355,9 +363,9 @@ function result(){
   e.questions.forEach(function(q,i){
     var m=sub.marks[i];
     h+='<div class="q"><div class="flexrow"><h3 style="margin:0">سؤال '+(i+1)+'</h3><span class="marks">'+round1(m.score)+' من '+q.marks+'</span></div>'+
-      '<p style="margin:6px 0">'+esc(q.text)+'</p>'+
-      '<p class="muted" style="margin:6px 0 4px">إجابتك:</p><div class="ans">'+esc(m.answer||'—')+'</div>'+
-      '<p class="muted" style="margin:8px 0 0">'+esc(m.note)+'</p></div>';
+      '<p style="margin:6px 0">'+fmt(q.text)+'</p>'+
+      '<p class="muted" style="margin:6px 0 4px">إجابتك:</p><div class="ans">'+fmt(m.answer||'—')+'</div>'+
+      '<p class="muted" style="margin:8px 0 0">'+fmt(m.note)+'</p></div>';
   });
   h+='<button class="btn ghost" data-act="home">رجوع للبداية</button>';
   return h;
