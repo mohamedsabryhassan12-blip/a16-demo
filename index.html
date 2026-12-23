@@ -63,7 +63,7 @@ a{color:var(--accent)}
 <script>
 (function(){
 "use strict";
-var LS='a16demo.v1';
+var LS='a16demo.v2';
 var DB=load();
 var S={screen:'home',code:null,exam:null,name:'',err:'',startedAt:0,b:null,draft:null,sub:null};
 var timer=null;
@@ -75,11 +75,12 @@ function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){retur
 /* --- bidi helpers: numbers and expressions keep their order and their sign --- */
 var MS='style="direction:ltr;unicode-bidi:bidi-override;display:inline-block"';
 var NUMTOK=/([+\-\u2212\u00B1]\s?[\u0660-\u0669\u06F0-\u06F9\d]+(?:[.,\/][\u0660-\u0669\d]+)*|[\u0660-\u0669\u06F0-\u06F9\d]+(?:[.,][\u0660-\u0669\d]+)*\s?\u066A)/g;
-var EQRE=/[\u0660-\u0669\u06F0-\u06F9\d][\u0660-\u0669\u06F0-\u06F9\d\s.,+\-\u2212\u00D7\u00F7*\/=<>()%]*[\u0660-\u0669\u06F0-\u06F9\d]/g;
+var EQRE=/[\u0660-\u0669\u06F0-\u06F9\d][\u0660-\u0669\u06F0-\u06F9\d\s.,+\-\u2212\u00D7\u00F7*\/=<>()%\u0633\u0635\u0639]*[\u0660-\u0669\u06F0-\u06F9\d]/g;
 function hasProse(s){return /[\u0621-\u064A]{2,}/.test(String(s))}
 function ltr(x){return '<span '+MS+'>'+x+'</span>'}
 function fmt(s){
   var t=esc(s);
+  if(t.indexOf('[[')>=0)t=t.replace(/\[\[([\s\S]+?)\]\]/g,function(m,inner){return ltr(inner)});
   if(!hasProse(t))return ltr(t);
   t=t.replace(EQRE,function(m){return /[=+\-\u2212\u00D7\u00F7*\/<>]/.test(m)?ltr(m):m});
   return t.replace(NUMTOK,function(m){return ltr(m)});
@@ -89,7 +90,7 @@ function genCode(){var A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',s='',i;for(i=0;i<6;i
 function seed(){
   if(DB.exams['DEMO23'])return;
   DB.exams['DEMO23']={code:'DEMO23',title:'امتحان تجريبي — الجبر',subject:'رياضيات',createdAt:Date.now(),seed:true,questions:[
-    {id:'q1',type:'mcq',marks:2,text:'حل المعادلة: ٢س + ٦ = ٠',options:[{text:'س = ٣',correct:false},{text:'س = -٣',correct:true},{text:'س = ٦',correct:false},{text:'س = -٦',correct:false}]},
+    {id:'q1',type:'mcq',marks:2,text:'حل المعادلة: [[٢س + ٦ = ٠]]',options:[{text:'س = ٣',correct:false},{text:'س = -٣',correct:true},{text:'س = ٦',correct:false},{text:'س = -٦',correct:false}]},
     {id:'q2',type:'num',marks:2,text:'مستطيل طوله ٥ سم وعرضه ٣ سم. احسب مساحته.',answer:'15',tolerance:'exact',unit:'سم²'},
     {id:'q3',type:'essay',marks:6,text:'اشرح الفرق بين المعادلة والمتباينة، واذكر مثال لكل واحدة.',model:'المعادلة عبارة رياضية فيها علامة يساوي، ومثال عليها ٢س + ٣ = ٧. المتباينة فيها علامة أكبر من أو أصغر من وليها مجموعة حلول، ومثال عليها ٢س + ٣ > ٧.'}
   ]};
